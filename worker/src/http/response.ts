@@ -18,6 +18,10 @@ export function conflict(message: string): Response {
     return Response.json({ message }, { status: 409 });
 }
 
+export function unauthorized(): Response {
+    return Response.json({ message: "unauthorized" }, { status: 401 });
+}
+
 export function methodNotAllowed(): Response {
     return Response.json({ message: "method not allowed" }, { status: 405 });
 }

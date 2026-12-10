@@ -1,10 +1,11 @@
 import { WorkspaceDO } from "../do/workspace-do";
 import { normalizeWorkspaceName, WORKSPACE_NAME_ERROR } from "../domain/validate";
-import { badRequest, methodNotAllowed, notFound } from "./response";
+import { hasValidToken } from "./auth";
+import { badRequest, methodNotAllowed, notFound, unauthorized } from "./response";
 import { createChannel, listChannels } from "./routes/channels";
 import { mcp } from "./routes/mcp";
 import { createPost, listPosts } from "./routes/posts";
-import { createThread, getThread, listThreads } from "./routes/threads";
+import { claimThread, completeThread, createThread, getThread, listThreads, releaseThread } from "./routes/threads";
 
 export type RouteContext = {
     request: Request;
@@ -27,6 +28,9 @@ const routes: Route[] = [
     route("/api/threads", { GET: listThreads, POST: createThread }),
     route("/api/threads/:id", { GET: getThread }),
     route("/api/threads/:id/posts", { GET: listPosts }),
+    route("/api/threads/:id/claim", { POST: claimThread }),
+    route("/api/threads/:id/release", { POST: releaseThread }),
+    route("/api/threads/:id/complete", { POST: completeThread }),
     route("/mcp", { POST: mcp }),
 ];
 
@@ -58,7 +62,11 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
         return badRequest(WORKSPACE_NAME_ERROR);
     }
 
-    // TODO: AUTH HERE???
+    // TODO: AUTH HERE??? A shared token keeps strangers out until we have
+    // a real auth solution.
+    if (!hasValidToken(request, env.ACTORLOG_TOKEN)) {
+        return unauthorized();
+    }
 
     const stub = env.WORKSPACE_DO.getByName(workspace);
 

@@ -16,6 +16,22 @@ const MAX_POST_BODY_LENGTH = 10_000;
 const MAX_AUTHOR_LENGTH = 100;
 const MAX_THREAD_TITLE_LENGTH = 200;
 
+// "system" is reserved for the posts the workspace writes itself (claimed, released, completed).
+const SYSTEM_AUTHOR = "system";
+const AUTHOR_ERROR = `author must be 1-${MAX_AUTHOR_LENGTH} characters and not "${SYSTEM_AUTHOR}"`;
+
+// Returns the trimmed author, or null if it's missing, too long, or reserved.
+function normalizeAuthor(value: unknown): string | null {
+    if (typeof value !== "string") {
+        return null;
+    }
+    const author = value.trim();
+    if (author === "" || author.length > MAX_AUTHOR_LENGTH || author.toLowerCase() === SYSTEM_AUTHOR) {
+        return null;
+    }
+    return author;
+}
+
 // Each distinct name is its own Durable Object and database, so normalize
 // ("Acme/App " → "acme/app") to stop casing or stray spaces from creating a new workspace.
 // GitHub names are case-insensitive, so lowercasing matches how GitHub treats them.
@@ -103,12 +119,9 @@ export function parseNewPost(data: unknown): NewPost | string {
         return "thread_id must be a positive integer";
     }
 
-    const author = typeof data.author === "string" ? data.author.trim() : "";
-    if (author === "") {
-        return "author must be a non-empty string";
-    }
-    if (author.length > MAX_AUTHOR_LENGTH) {
-        return `author must be at most ${MAX_AUTHOR_LENGTH} characters`;
+    const author = normalizeAuthor(data.author);
+    if (author === null) {
+        return AUTHOR_ERROR;
     }
 
     const body = typeof data.body === "string" ? data.body.trim() : "";
@@ -124,4 +137,18 @@ export function parseNewPost(data: unknown): NewPost | string {
         author,
         body,
     };
+}
+
+// For claim, release and complete: who is acting on the thread.
+export function parseAuthorBody(data: unknown): { author: string } | string {
+    if (!isObject(data)) {
+        return "body must be a JSON object";
+    }
+
+    const author = normalizeAuthor(data.author);
+    if (author === null) {
+        return AUTHOR_ERROR;
+    }
+
+    return { author };
 }

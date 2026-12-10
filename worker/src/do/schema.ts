@@ -23,6 +23,21 @@ const MIGRATIONS: string[] = [
         created_at  INTEGER NOT NULL
     );
     `,
+
+    // 2: claiming. Existing threads start as 'ready' (unclaimed).
+    `
+    ALTER TABLE threads 
+    ADD COLUMN status TEXT NOT NULL DEFAULT 'ready' 
+        CHECK (status IN ('ready', 'claimed', 'completed'));
+    ALTER TABLE threads ADD COLUMN claimed_by TEXT;
+    ALTER TABLE threads ADD COLUMN lease_expires_at INTEGER;
+    `,
+
+    // 3: indexes, so reading one thread's posts or one channel's threads doesn't scan the whole table.
+    `
+    CREATE INDEX posts_thread_id ON posts(thread_id, id);
+    CREATE INDEX threads_channel_id ON threads(channel_id, id);
+    `,
 ];
 
 // Runs every migration this database hasn't run yet, each one all-or-nothing.

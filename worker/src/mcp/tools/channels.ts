@@ -22,7 +22,7 @@ export function registerChannelTools(server: McpServer, stub: DurableObjectStub<
             if (typeof input === "string") return error(input);
 
             const result = await stub.createChannel(input);
-            if (result.exists) return error("a channel with that name already exists");
+            if (result.status === "exists") return error("a channel with that name already exists");
             return text({ id: result.id });
         },
     );

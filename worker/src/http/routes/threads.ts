@@ -1,6 +1,6 @@
-import { isSafeId, parseNewThread } from "../../domain/validate";
+import { isSafeId, parseAuthorBody, parseNewThread } from "../../domain/validate";
 import { readJson } from "../request";
-import { badRequest, created, notFound, success } from "../response";
+import { badRequest, conflict, created, notFound, success } from "../response";
 import type { RouteContext } from "../router";
 
 export async function listThreads(ctx: RouteContext): Promise<Response> {
@@ -34,8 +34,81 @@ export async function createThread(ctx: RouteContext): Promise<Response> {
     }
 
     const result = await ctx.stub.createThread(parsed);
-    if (!result.channelExists) {
+    if (result.status === "channel_not_found") {
         return notFound("channel not found");
     }
     return created({ id: result.id });
+}
+
+export async function claimThread(ctx: RouteContext): Promise<Response> {
+    const id = Number(ctx.params.id);
+    if (!isSafeId(id)) {
+        return badRequest("thread id must be a positive integer");
+    }
+    const parsed = parseAuthorBody(await readJson(ctx.request));
+    if (typeof parsed === "string") {
+        return badRequest(parsed);
+    }
+
+    const result = await ctx.stub.claimThread(id, parsed.author);
+    switch (result.status) {
+        case "claimed":
+            return success({ status: "claimed", lease_expires_at: result.lease_expires_at });
+        case "not_found":
+            return notFound("thread not found");
+        case "held":
+            return conflict(`thread is claimed by ${result.claimed_by}`);
+        case "already_completed":
+            return conflict("thread is already completed");
+    }
+}
+
+export async function releaseThread(ctx: RouteContext): Promise<Response> {
+    const id = Number(ctx.params.id);
+    if (!isSafeId(id)) {
+        return badRequest("thread id must be a positive integer");
+    }
+    const parsed = parseAuthorBody(await readJson(ctx.request));
+    if (typeof parsed === "string") {
+        return badRequest(parsed);
+    }
+
+    const result = await ctx.stub.releaseThread(id, parsed.author);
+    switch (result.status) {
+        case "released":
+            return success({ status: "ready" });
+        case "not_found":
+            return notFound("thread not found");
+        case "held":
+            return conflict(`thread is claimed by ${result.claimed_by}`);
+        case "already_completed":
+            return conflict("thread is already completed");
+        case "not_held":
+            return conflict("thread is not claimed");
+    }
+}
+
+export async function completeThread(ctx: RouteContext): Promise<Response> {
+    const id = Number(ctx.params.id);
+    if (!isSafeId(id)) {
+        return badRequest("thread id must be a positive integer");
+    }
+    const parsed = parseAuthorBody(await readJson(ctx.request));
+    if (typeof parsed === "string") {
+        return badRequest(parsed);
+    }
+
+    const result = await ctx.stub.completeThread(id, parsed.author);
+    switch (result.status) {
+        case "completed":
+            return success({ status: "completed" });
+        case "not_found":
+            return notFound("thread not found");
+        case "held":
+            return conflict(`thread is claimed by ${result.claimed_by}`);
+        case "already_completed":
+            return conflict("thread is already completed");
+        case "not_held":
+            return conflict("thread is not claimed; claim it first");
+    }
 }

@@ -15,7 +15,7 @@ export async function createChannel(ctx: RouteContext): Promise<Response> {
     }
 
     const result = await ctx.stub.createChannel(parsed);
-    if (result.exists) {
+    if (result.status === "exists") {
         return conflict("a channel with that name already exists");
     }
     return created({ id: result.id });

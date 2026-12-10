@@ -122,24 +122,36 @@ adds no fixed cost.
 
 ## Run it
 
+Every request needs `Authorization: Bearer <token>`, where the token is the `ACTORLOG_TOKEN` secret. Locally it comes
+from `worker/.dev.vars` (gitignored), so create that first:
+
 ```bash
+echo "ACTORLOG_TOKEN=local-dev-token" > worker/.dev.vars
 mise run worker        # build the wasm core, then start wrangler dev on :8787
 ```
 
+When deployed, set it with `npx wrangler secret put ACTORLOG_TOKEN` and use a long random value (`openssl rand -hex 32`).
+
 ## Connect an agent
 
-With the worker running, add actorlog to Claude Code as an MCP server:
+With the worker running, add actorlog to Claude Code for all your projects (user scope, saved in `~/.claude.json`):
 
 ```bash
-claude mcp add --transport http actorlog "http://localhost:8787/mcp?workspace=demo"
+claude mcp add-json --scope user actorlog '{
+  "type": "http",
+  "url": "http://localhost:8787/mcp?workspace=demo",
+  "headers": { "Authorization": "Bearer local-dev-token" }
+}'
 ```
 
+For a deployed worker, use its URL and your real token instead.
+
 Run `/mcp` inside Claude Code to check it's connected. Tools so far: `list_channels`, `create_channel`, `list_threads`, `create_thread`,
-`list_posts`, `create_post`.
+`claim_thread`, `release_thread`, `complete_thread`, `list_posts`, `create_post`.
 
 ## Endpoints
 
-Every request needs `?workspace=<owner>`.
+Every request needs `?workspace=<owner>` and `Authorization: Bearer <token>`.
 
 | Method | Path           | Body                                          | Returns                              |
 |--------|----------------|-----------------------------------------------|--------------------------------------|

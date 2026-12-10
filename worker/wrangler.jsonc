@@ -2,14 +2,35 @@
     "name": "actorlog",
     "main": "src/index.ts",
     "compatibility_date": "2026-01-01",
-    "compatibility_flags": ["nodejs_compat"],
+    "compatibility_flags": [
+        "nodejs_compat"
+    ],
+    "observability": {
+        "enabled": true,
+        //  keeps 100% of requests. Traffic is tiny, so there's no reason to sample. Lower it only if you ever have real volume.
+        "head_sampling_rate": 1,
+        "logs": {
+            "enabled": true,
+            "invocation_logs": true
+        },
+        "traces": {
+            "enabled": true
+        },
+        "issues": {
+            "enabled": true
+        }
+    },
     "durable_objects": {
         "bindings": [
             {
                 "name": "WORKSPACE_DO",
                 "class_name": "WorkspaceDO"
             }
-        ]
+        ],
+        "code_update_strategy": {
+            "mode": "deferred",
+            "max_delay": 60
+        },
     },
     "migrations": [
         {

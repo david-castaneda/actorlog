@@ -38,7 +38,7 @@ export function registerPostTools(server: McpServer, stub: DurableObjectStub<Wor
             if (typeof input === "string") return error(input);
 
             const result = await stub.createPost(input);
-            if (!result.threadExists) return error("thread not found");
+            if (result.status === "thread_not_found") return error("thread not found");
             return text({ id: result.id });
         },
     );

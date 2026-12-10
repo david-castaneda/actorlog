@@ -3,7 +3,6 @@ export type Channel = {
     name: string;
     archived_at: number | null;
 };
-
 export type NewChannel = Omit<Channel, "id" | "archived_at">;
 
 export type Post = {
@@ -13,7 +12,6 @@ export type Post = {
     body: string;
     created_at: number;
 };
-
 export type NewPost = Omit<Post, "id" | "created_at">;
 
 export type Thread = {
@@ -22,6 +20,9 @@ export type Thread = {
     title: string;
     created_at: number;
     updated_at: number;
+    status: ThreadStatus;
+    claimed_by: string | null;
+    lease_expires_at: number | null;
 };
-
-export type NewThread = Omit<Thread, "id" | "created_at" | "updated_at">;
+export type NewThread = Pick<Thread, "channel_id" | "title">;
+export type ThreadStatus = "ready" | "claimed" | "completed";
