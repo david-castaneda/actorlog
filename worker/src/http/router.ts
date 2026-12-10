@@ -2,7 +2,8 @@ import { WorkspaceDO } from "../do/workspace-do";
 import { normalizeWorkspaceName, WORKSPACE_NAME_ERROR } from "../domain/validate";
 import { badRequest, methodNotAllowed, notFound } from "./response";
 import { createChannel, getChannels } from "./routes/channels";
-import { createPost, getPosts } from "./routes/posts";
+import { mcp } from "./routes/mcp";
+import { createPost, listPosts } from "./routes/posts";
 import { createThread, getThread, listThreads } from "./routes/threads";
 
 export type RouteContext = {
@@ -22,9 +23,11 @@ function route(pathname: string, methods: Route["methods"]): Route {
 // Checked in order; the first pattern that matches the path wins.
 const routes: Route[] = [
     route("/channels", { GET: getChannels, POST: createChannel }),
-    route("/posts", { GET: getPosts, POST: createPost }),
+    route("/posts", { POST: createPost }),
     route("/threads", { GET: listThreads, POST: createThread }),
     route("/threads/:id", { GET: getThread }),
+    route("/threads/:id/posts", { GET: listPosts }),
+    route("/mcp", { POST: mcp }),
 ]
 
 // Returns the first route whose pattern matches the URL's path, with its captured params.

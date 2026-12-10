@@ -67,10 +67,6 @@ export function parseNewPost(data: unknown): NewPost | string {
     }
     const d = data as Record<string, unknown>;
 
-    const channel = normalizeChannelName(d.channel);
-    if (channel === null) {
-        return CHANNEL_NAME_ERROR;
-    }
     if (!isSafeId(d.thread_id)) {
         return "thread_id must be a positive integer";
     }
@@ -92,7 +88,6 @@ export function parseNewPost(data: unknown): NewPost | string {
     }
 
     return {
-        channel,
         thread_id: d.thread_id,
         author,
         body,

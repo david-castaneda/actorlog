@@ -8,7 +8,6 @@ export type NewChannel = Omit<Channel, "id" | "archived_at">
 
 export type Post = {
     id: number,
-    channel: string,
     thread_id: number,
     author: string,
     body: string,

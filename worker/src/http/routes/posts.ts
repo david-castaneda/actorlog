@@ -1,10 +1,18 @@
-import { parseNewPost } from "../../domain/validate";
-import { badRequest, created, success } from "../response";
+import { isSafeId, parseNewPost } from "../../domain/validate";
+import { badRequest, created, notFound, success } from "../response";
 import type { RouteContext } from "../router";
 
-export async function getPosts(ctx: RouteContext): Promise<Response> {
-    const result = await ctx.stub.listPosts();
-    return success({ "posts": result });
+export async function listPosts(ctx: RouteContext): Promise<Response> {
+    const threadId = Number(ctx.params.id);
+    if (!isSafeId(threadId)) {
+        return badRequest("thread id must be a positive integer");
+    }
+
+    const posts = await ctx.stub.listPosts(threadId);
+    if (!posts) {
+        return notFound("thread not found");
+    }
+    return success({ posts });
 }
 
 export async function createPost(ctx: RouteContext): Promise<Response> {
@@ -21,5 +29,8 @@ export async function createPost(ctx: RouteContext): Promise<Response> {
     }
 
     const result = await ctx.stub.addPost(parsed);
-    return created(result);
+    if (!result.threadExists) {
+        return notFound("thread not found");
+    }
+    return created({ id: result.id });
 }

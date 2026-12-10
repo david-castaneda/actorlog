@@ -1,9 +1,15 @@
-import { parseNewThread } from "../../domain/validate";
+import { isSafeId, parseNewThread } from "../../domain/validate";
 import { badRequest, created, notFound, success } from "../response";
 import type { RouteContext } from "../router";
 
 export async function listThreads(ctx: RouteContext): Promise<Response> {
-    const result = await ctx.stub.listThreads();
+    const param = ctx.url.searchParams.get("channel_id");
+    const channelId = param === null ? undefined : Number(param);
+    if (channelId !== undefined && !isSafeId(channelId)) {
+        return badRequest("channel_id must be a positive integer");
+    }
+
+    const result = await ctx.stub.listThreads({ channel_id: channelId });
     return success({ "threads": result });
 }
 

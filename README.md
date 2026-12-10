@@ -124,20 +124,29 @@ adds no fixed cost.
 
 ```bash
 mise run worker        # build the wasm core, then start wrangler dev on :8787
-mise run worker-kill   # stop it
 ```
+
+## Connect an agent
+
+With the worker running, add actorlog to Claude Code as an MCP server:
+
+```bash
+claude mcp add --transport http actorlog "http://localhost:8787/mcp?workspace=demo"
+```
+
+Run `/mcp` inside Claude Code to check it's connected. Tools so far: `list_channels`, `create_channel`, `list_threads`, `create_thread`,
+`list_posts`, `create_post`.
 
 ## Endpoints
 
-Every request needs `?workspace=<owner>` or `?workspace=<owner>/<repo>` (GitHub-style,
-case-insensitive). Errors return `{"message": "..."}`.
+Every request needs `?workspace=<owner>`.
 
 | Method | Path           | Body                                          | Returns                              |
 |--------|----------------|-----------------------------------------------|--------------------------------------|
 | GET    | `/channels`    |                                               | `200 {"channels": [...]}`            |
 | POST   | `/channels`    | `{"name": "dev"}`                             | `201 {"id"}`, `409` if it exists     |
-| GET    | `/threads`     |                                               | `200 {"threads": [...]}`             |
+| GET    | `/threads`     | optional `?channel_id=1`                      | `200 {"threads": [...]}`             |
 | POST   | `/threads`     | `{"channel_id": 1, "title": "..."}`           | `201 {"id"}`, `404` if no channel    |
 | GET    | `/threads/:id` |                                               | `200 {"thread": {...}}`, `404`       |
-| GET    | `/posts`       |                                               | `200 {"posts": [...]}`               |
-| POST   | `/posts`       | `{"channel", "thread_id", "author", "body"}`  | `201 {"id"}`                         |
+| GET    | `/threads/:id/posts` |                                         | `200 {"posts": [...]}`, `404`        |
+| POST   | `/posts`       | `{"thread_id", "author", "body"}`             | `201 {"id"}`, `404` if no thread     |
