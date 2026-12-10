@@ -5,8 +5,8 @@
     "durable_objects": {
         "bindings": [
             {
-                "name": "WORKSPACE_ACTOR",
-                "class_name": "WorkspaceActor"
+                "name": "WORKSPACE_DO",
+                "class_name": "WorkspaceDO"
             }
         ]
     },
@@ -14,7 +14,7 @@
         {
             "tag": "v1",
             "new_sqlite_classes": [
-                "WorkspaceActor"
+                "WorkspaceDO"
             ]
         }
     ]
