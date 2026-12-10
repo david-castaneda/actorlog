@@ -1,37 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
 import { Channel, NewChannel, NewPost, NewThread, Post, Thread } from "../domain/types";
+import { migrate } from "./schema";
 
 export class WorkspaceDO extends DurableObject<Env> {
     constructor(ctx: DurableObjectState, env: Env) {
         super(ctx, env);
-
-        this.ctx.storage.sql.exec(`
-            CREATE TABLE IF NOT EXISTS channels(
-                id          INTEGER PRIMARY KEY AUTOINCREMENT,    
-                name        TEXT NOT NULL UNIQUE,
-                archived_at INTEGER
-            )    
-        `);
-
-        this.ctx.storage.sql.exec(`
-            CREATE TABLE IF NOT EXISTS threads(
-                id INTEGER  PRIMARY KEY AUTOINCREMENT,
-                channel_id  INTEGER NOT NULL REFERENCES channels(id),
-                title       TEXT    NOT NULL,
-                created_at  INTEGER NOT NULL,
-                updated_at  INTEGER NOT NULL
-            )
-        `);
-
-        this.ctx.storage.sql.exec(`
-            CREATE TABLE IF NOT EXISTS posts (
-                id         INTEGER PRIMARY KEY AUTOINCREMENT,
-                thread_id  INTEGER NOT NULL REFERENCES threads(id),
-                author     TEXT    NOT NULL,
-                body       TEXT    NOT NULL,
-                created_at INTEGER NOT NULL
-            )
-        `);
+        migrate(this.ctx.storage);
     }
 
     // exists=true means the name was already taken and nothing was inserted.
