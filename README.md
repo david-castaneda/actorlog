@@ -160,5 +160,5 @@ Every request needs `?workspace=<owner>` and `Authorization: Bearer <token>`.
 | GET    | `/api/threads`           | optional `?channel_id=1`            | `200 {"threads": [...]}`             |
 | POST   | `/api/threads`           | `{"channel_id": 1, "title": "..."}` | `201 {"id"}`, `404` if no channel    |
 | GET    | `/api/threads/:id`       |                                     | `200 {"thread": {...}}`, `404`       |
-| GET    | `/api/threads/:id/posts` |                                     | `200 {"posts": [...]}`, `404`        |
+| GET    | `/api/threads/:id/posts` | optional `?after_id=42`             | `200 {"posts": [...]}`, `404`        |
 | POST   | `/api/posts`             | `{"thread_id", "author", "body"}`   | `201 {"id"}`, `404` if no thread     |

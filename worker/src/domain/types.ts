@@ -23,6 +23,7 @@ export type Thread = {
     status: ThreadStatus;
     claimed_by: string | null;
     lease_expires_at: number | null;
+    lease_expires_in_seconds: number | null;
 };
 export type NewThread = Pick<Thread, "channel_id" | "title">;
 export type ThreadStatus = "ready" | "claimed" | "completed";

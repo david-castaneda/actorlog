@@ -53,7 +53,11 @@ export async function claimThread(ctx: RouteContext): Promise<Response> {
     const result = await ctx.stub.claimThread(id, parsed.author);
     switch (result.status) {
         case "claimed":
-            return success({ status: "claimed", lease_expires_at: result.lease_expires_at });
+            return success({
+                status: "claimed",
+                lease_expires_at: result.lease_expires_at,
+                lease_expires_in_seconds: result.lease_expires_in_seconds,
+            });
         case "not_found":
             return notFound("thread not found");
         case "held":

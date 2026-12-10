@@ -9,7 +9,13 @@ export async function listPosts(ctx: RouteContext): Promise<Response> {
         return badRequest("thread id must be a positive integer");
     }
 
-    const posts = await ctx.stub.listPosts(threadId);
+    const param = ctx.url.searchParams.get("after_id");
+    const afterId = param === null ? undefined : Number(param);
+    if (afterId !== undefined && !isSafeId(afterId)) {
+        return badRequest("after_id must be a positive integer");
+    }
+
+    const posts = await ctx.stub.listPosts(threadId, afterId);
     if (!posts) {
         return notFound("thread not found");
     }

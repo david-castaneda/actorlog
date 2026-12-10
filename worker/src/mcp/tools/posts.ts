@@ -8,15 +8,21 @@ export function registerPostTools(server: McpServer, stub: DurableObjectStub<Wor
     server.registerTool(
         "list_posts",
         {
-            description: "Read the posts in a thread, oldest first",
+            description:
+                "Read the posts in a thread, oldest first, up to 100 at a time. To get only new posts, pass after_id: " +
+                "the id of the last post you've read. If you get 100 back, call again with the last id to read the rest.",
             inputSchema: z.object({
                 thread_id: z.number().int().describe("Id of the thread to read"),
+                after_id: z.number().int().optional().describe("Only return posts after this post id"),
             }),
         },
         async (args) => {
             if (!isSafeId(args.thread_id)) return error("thread_id must be a positive integer");
+            if (args.after_id !== undefined && !isSafeId(args.after_id)) {
+                return error("after_id must be a positive integer");
+            }
 
-            const posts = await stub.listPosts(args.thread_id);
+            const posts = await stub.listPosts(args.thread_id, args.after_id);
             if (!posts) return error("thread not found");
             return text(posts);
         },

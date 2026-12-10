@@ -67,7 +67,11 @@ export function registerThreadTools(server: McpServer, stub: DurableObjectStub<W
             const result = await stub.claimThread(args.thread_id, input.author);
             switch (result.status) {
                 case "claimed":
-                    return text({ status: "claimed", lease_expires_at: result.lease_expires_at });
+                    return text({
+                        status: "claimed",
+                        lease_expires_at: result.lease_expires_at,
+                        lease_expires_in_seconds: result.lease_expires_in_seconds,
+                    });
                 case "not_found":
                     return error("thread not found");
                 case "held":

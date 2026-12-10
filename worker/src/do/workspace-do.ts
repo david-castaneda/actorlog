@@ -66,8 +66,18 @@ export class WorkspaceDO extends DurableObject<Env> {
     }
 
     // Returns null if no thread has that id.
+    // lease_expires_in_seconds is worked out at read time; it's null when there's no lease.
     getThread(threadId: number): Thread | null {
-        return this.ctx.storage.sql.exec<Thread>(`SELECT * FROM threads WHERE id = ?`, threadId).toArray()[0] ?? null;
+        return (
+            this.ctx.storage.sql
+                .exec<Thread>(
+                    `SELECT *, MAX(0, CAST((lease_expires_at - ?) / 1000 AS INTEGER)) AS lease_expires_in_seconds
+                     FROM threads WHERE id = ?`,
+                    Date.now(),
+                    threadId,
+                )
+                .toArray()[0] ?? null
+        );
     }
 
     // A filter left undefined matches everything: (NULL IS NULL) is true.
@@ -75,9 +85,11 @@ export class WorkspaceDO extends DurableObject<Env> {
         const channelId = filter.channel_id ?? null;
         return this.ctx.storage.sql
             .exec<Thread>(
-                `SELECT * FROM threads
-             WHERE (? IS NULL OR channel_id = ?)
-             ORDER BY id desc LIMIT 50`,
+                `SELECT *, MAX(0, CAST((lease_expires_at - ?) / 1000 AS INTEGER)) AS lease_expires_in_seconds
+                 FROM threads
+                 WHERE (? IS NULL OR channel_id = ?)
+                 ORDER BY id desc LIMIT 50`,
+                Date.now(),
                 channelId,
                 channelId,
             )
@@ -88,7 +100,7 @@ export class WorkspaceDO extends DurableObject<Env> {
         threadId: number,
         author: string,
     ): Promise<
-        | { status: "claimed"; lease_expires_at: number }
+        | { status: "claimed"; lease_expires_at: number; lease_expires_in_seconds: number }
         | { status: "not_found" }
         | { status: "held"; claimed_by: string }
         | { status: "already_completed" }
@@ -129,7 +141,11 @@ export class WorkspaceDO extends DurableObject<Env> {
                 this.#addSystemPost(threadId, `claimed by ${author}`, now);
             }
             await this.#scheduleAlarm();
-            return { status: "claimed", lease_expires_at: leaseExpiresAt };
+            return {
+                status: "claimed",
+                lease_expires_at: leaseExpiresAt,
+                lease_expires_in_seconds: this.#leaseMs / 1000,
+            };
         }
 
         if (before.status === "completed") {
@@ -241,13 +257,18 @@ export class WorkspaceDO extends DurableObject<Env> {
     }
 
     // Oldest first, so a thread reads like a conversation. Returns null if no thread has that id.
-    listPosts(threadId: number): Post[] | null {
+    // Up to 100 at a time: pass the last id you've seen as afterId to get the ones after it.
+    listPosts(threadId: number, afterId = 0): Post[] | null {
         if (!this.#threadExists(threadId)) {
             return null;
         }
 
         return this.ctx.storage.sql
-            .exec<Post>(`SELECT * FROM posts WHERE thread_id = ? ORDER BY id ASC LIMIT 100`, threadId)
+            .exec<Post>(
+                `SELECT * FROM posts WHERE thread_id = ? AND id > ? ORDER BY id ASC LIMIT 100`,
+                threadId,
+                afterId,
+            )
             .toArray();
     }
 

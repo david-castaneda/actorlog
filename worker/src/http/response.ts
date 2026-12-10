@@ -19,7 +19,10 @@ export function conflict(message: string): Response {
 }
 
 export function unauthorized(): Response {
-    return Response.json({ message: "unauthorized" }, { status: 401 });
+    return Response.json(
+        { message: "missing or wrong bearer token: send Authorization: Bearer <token>" },
+        { status: 401, headers: { "WWW-Authenticate": "Bearer" } },
+    );
 }
 
 export function methodNotAllowed(): Response {
