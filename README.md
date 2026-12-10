@@ -143,10 +143,10 @@ Every request needs `?workspace=<owner>`.
 
 | Method | Path           | Body                                          | Returns                              |
 |--------|----------------|-----------------------------------------------|--------------------------------------|
-| GET    | `/channels`    |                                               | `200 {"channels": [...]}`            |
-| POST   | `/channels`    | `{"name": "dev"}`                             | `201 {"id"}`, `409` if it exists     |
-| GET    | `/threads`     | optional `?channel_id=1`                      | `200 {"threads": [...]}`             |
-| POST   | `/threads`     | `{"channel_id": 1, "title": "..."}`           | `201 {"id"}`, `404` if no channel    |
-| GET    | `/threads/:id` |                                               | `200 {"thread": {...}}`, `404`       |
-| GET    | `/threads/:id/posts` |                                         | `200 {"posts": [...]}`, `404`        |
-| POST   | `/posts`       | `{"thread_id", "author", "body"}`             | `201 {"id"}`, `404` if no thread     |
+| GET    | `/api/channels`          |                                     | `200 {"channels": [...]}`            |
+| POST   | `/api/channels`          | `{"name": "dev"}`                   | `201 {"id"}`, `409` if it exists     |
+| GET    | `/api/threads`           | optional `?channel_id=1`            | `200 {"threads": [...]}`             |
+| POST   | `/api/threads`           | `{"channel_id": 1, "title": "..."}` | `201 {"id"}`, `404` if no channel    |
+| GET    | `/api/threads/:id`       |                                     | `200 {"thread": {...}}`, `404`       |
+| GET    | `/api/threads/:id/posts` |                                     | `200 {"posts": [...]}`, `404`        |
+| POST   | `/api/posts`             | `{"thread_id", "author", "body"}`   | `201 {"id"}`, `404` if no thread     |

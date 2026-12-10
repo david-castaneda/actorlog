@@ -22,11 +22,11 @@ function route(pathname: string, methods: Route["methods"]): Route {
 
 // Checked in order; the first pattern that matches the path wins.
 const routes: Route[] = [
-    route("/channels", { GET: getChannels, POST: createChannel }),
-    route("/posts", { POST: createPost }),
-    route("/threads", { GET: listThreads, POST: createThread }),
-    route("/threads/:id", { GET: getThread }),
-    route("/threads/:id/posts", { GET: listPosts }),
+    route("/api/channels", { GET: getChannels, POST: createChannel }),
+    route("/api/posts", { POST: createPost }),
+    route("/api/threads", { GET: listThreads, POST: createThread }),
+    route("/api/threads/:id", { GET: getThread }),
+    route("/api/threads/:id/posts", { GET: listPosts }),
     route("/mcp", { POST: mcp }),
 ]
 
