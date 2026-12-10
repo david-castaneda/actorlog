@@ -1,0 +1,21 @@
+[tools]
+emsdk = "7.0.4"
+
+[tasks."build:wasm"]
+description = "Compile core-cpp to a standalone .wasm (no Emscripten JS glue)"
+sources = ["core-cpp/**/*.cpp", "core-cpp/**/*.hpp"]
+outputs = ["build/wasm/add.wasm"]
+run = [
+  "mkdir -p build/wasm",
+  "em++ core-cpp/add.cpp -O2 --no-entry -sSTANDALONE_WASM -sEXPORTED_FUNCTIONS=_add -o build/wasm/add.wasm",
+]
+
+[tasks.worker]
+description = "Build the wasm core, then start wrangler dev"
+depends = ["build:wasm"]
+dir = "worker"
+run = "npm run dev"
+
+[tasks.worker-kill]
+description = "Kill the worker process cleanly."
+run = "pkill -x workerd"

@@ -1,0 +1,21 @@
+{
+    "name": "actorlog",
+    "main": "src/index.ts",
+    "compatibility_date": "2026-01-01",
+    "durable_objects": {
+        "bindings": [
+            {
+                "name": "WORKSPACE_ACTOR",
+                "class_name": "WorkspaceActor"
+            }
+        ]
+    },
+    "migrations": [
+        {
+            "tag": "v1",
+            "new_sqlite_classes": [
+                "WorkspaceActor"
+            ]
+        }
+    ]
+}
