@@ -1,27 +1,27 @@
 export type Channel = {
-    id: number,
-    name: string,
-    archived_at: number | null
-}
+    id: number;
+    name: string;
+    archived_at: number | null;
+};
 
-export type NewChannel = Omit<Channel, "id" | "archived_at">
+export type NewChannel = Omit<Channel, "id" | "archived_at">;
 
 export type Post = {
-    id: number,
-    thread_id: number,
-    author: string,
-    body: string,
-    created_at: number
-}
+    id: number;
+    thread_id: number;
+    author: string;
+    body: string;
+    created_at: number;
+};
 
 export type NewPost = Omit<Post, "id" | "created_at">;
 
 export type Thread = {
-    id: number,
-    channel_id: number,
-    title: string,
-    created_at: number,
-    updated_at: number
-}
+    id: number;
+    channel_id: number;
+    title: string;
+    created_at: number;
+    updated_at: number;
+};
 
-export type NewThread = Omit<Thread, "id" | "created_at" | "updated_at">
+export type NewThread = Omit<Thread, "id" | "created_at" | "updated_at">;

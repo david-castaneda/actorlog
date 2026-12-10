@@ -1,7 +1,7 @@
 import { WorkspaceDO } from "../do/workspace-do";
 import { normalizeWorkspaceName, WORKSPACE_NAME_ERROR } from "../domain/validate";
 import { badRequest, methodNotAllowed, notFound } from "./response";
-import { createChannel, getChannels } from "./routes/channels";
+import { createChannel, listChannels } from "./routes/channels";
 import { mcp } from "./routes/mcp";
 import { createPost, listPosts } from "./routes/posts";
 import { createThread, getThread, listThreads } from "./routes/threads";
@@ -12,9 +12,9 @@ export type RouteContext = {
     stub: DurableObjectStub<WorkspaceDO>;
     // Named pieces captured from the path, e.g. { id: "5" } for /threads/:id. Always strings.
     params: Record<string, string | undefined>;
-}
-type Handler = (ctx: RouteContext) => Promise<Response>
-type Route = { pattern: URLPattern; methods: Partial<Record<string, Handler>> }
+};
+type Handler = (ctx: RouteContext) => Promise<Response>;
+type Route = { pattern: URLPattern; methods: Partial<Record<string, Handler>> };
 
 function route(pathname: string, methods: Route["methods"]): Route {
     return { pattern: new URLPattern({ pathname }), methods };
@@ -22,13 +22,13 @@ function route(pathname: string, methods: Route["methods"]): Route {
 
 // Checked in order; the first pattern that matches the path wins.
 const routes: Route[] = [
-    route("/api/channels", { GET: getChannels, POST: createChannel }),
+    route("/api/channels", { GET: listChannels, POST: createChannel }),
     route("/api/posts", { POST: createPost }),
     route("/api/threads", { GET: listThreads, POST: createThread }),
     route("/api/threads/:id", { GET: getThread }),
     route("/api/threads/:id/posts", { GET: listPosts }),
     route("/mcp", { POST: mcp }),
-]
+];
 
 // Returns the first route whose pattern matches the URL's path, with its captured params.
 function matchRoute(url: URL): { route: Route; params: RouteContext["params"] } | null {
@@ -42,15 +42,15 @@ function matchRoute(url: URL): { route: Route; params: RouteContext["params"] } 
 }
 
 export async function handleRequest(request: Request, env: Env): Promise<Response> {
-    const url = new URL(request.url)
+    const url = new URL(request.url);
     const matched = matchRoute(url);
     if (!matched) {
-        return notFound("Route not found")
+        return notFound("Route not found");
     }
 
     const handler = matched.route.methods[request.method];
     if (!handler) {
-        return methodNotAllowed()
+        return methodNotAllowed();
     }
 
     const workspace = normalizeWorkspaceName(url.searchParams.get("workspace"));

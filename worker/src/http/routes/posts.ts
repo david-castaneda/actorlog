@@ -1,4 +1,5 @@
 import { isSafeId, parseNewPost } from "../../domain/validate";
+import { readJson } from "../request";
 import { badRequest, created, notFound, success } from "../response";
 import type { RouteContext } from "../router";
 
@@ -16,14 +17,7 @@ export async function listPosts(ctx: RouteContext): Promise<Response> {
 }
 
 export async function createPost(ctx: RouteContext): Promise<Response> {
-    let data: unknown;
-    try {
-        data = await ctx.request.json();
-    } catch {
-        return badRequest("body must be valid JSON");
-    }
-
-    const parsed = parseNewPost(data);
+    const parsed = parseNewPost(await readJson(ctx.request));
     if (typeof parsed === "string") {
         return badRequest(parsed);
     }

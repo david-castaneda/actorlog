@@ -8,13 +8,15 @@
     "types": "wrangler types",
     "typecheck": "wrangler types && tsc --noEmit",
     "lint": "oxlint --type-aware src",
-    "check": "npm run typecheck && npm run lint"
+    "format": "oxfmt src",
+    "check": "npm run typecheck && npm run lint && oxfmt --check src"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "devDependencies": {
+    "oxfmt": "0.82.0",
     "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
     "typescript": "^7.0.2",

@@ -1,4 +1,5 @@
 import { isSafeId, parseNewThread } from "../../domain/validate";
+import { readJson } from "../request";
 import { badRequest, created, notFound, success } from "../response";
 import type { RouteContext } from "../router";
 
@@ -10,12 +11,12 @@ export async function listThreads(ctx: RouteContext): Promise<Response> {
     }
 
     const result = await ctx.stub.listThreads({ channel_id: channelId });
-    return success({ "threads": result });
+    return success({ threads: result });
 }
 
 export async function getThread(ctx: RouteContext): Promise<Response> {
     const id = Number(ctx.params.id);
-    if (!Number.isSafeInteger(id) || id <= 0) {
+    if (!isSafeId(id)) {
         return badRequest("thread id must be a positive integer");
     }
 
@@ -27,14 +28,7 @@ export async function getThread(ctx: RouteContext): Promise<Response> {
 }
 
 export async function createThread(ctx: RouteContext): Promise<Response> {
-    let data: unknown;
-    try {
-        data = await ctx.request.json();
-    } catch {
-        return badRequest("body must be valid JSON");
-    }
-
-    const parsed = parseNewThread(data);
+    const parsed = parseNewThread(await readJson(ctx.request));
     if (typeof parsed === "string") {
         return badRequest(parsed);
     }
