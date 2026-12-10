@@ -75,9 +75,9 @@ export function registerThreadTools(server: McpServer, stub: DurableObjectStub<W
                 case "not_found":
                     return error("thread not found");
                 case "held":
-                    return error(`thread is claimed by ${result.claimed_by}`);
+                    return error(`can't claim: thread is claimed by ${result.claimed_by}`);
                 case "already_completed":
-                    return error("thread is already completed");
+                    return error("can't claim: thread is already completed");
             }
         },
     );
@@ -102,11 +102,13 @@ export function registerThreadTools(server: McpServer, stub: DurableObjectStub<W
                 case "not_found":
                     return error("thread not found");
                 case "held":
-                    return error(`thread is claimed by ${result.claimed_by}`);
+                    return error(
+                        `can't release: thread is claimed by ${result.claimed_by}, and only the holder can release it`,
+                    );
                 case "already_completed":
-                    return error("thread is already completed");
+                    return error("can't release: thread is already completed");
                 case "not_held":
-                    return error("thread is not claimed");
+                    return error("can't release: thread is not claimed");
             }
         },
     );
@@ -129,11 +131,13 @@ export function registerThreadTools(server: McpServer, stub: DurableObjectStub<W
                 case "not_found":
                     return error("thread not found");
                 case "held":
-                    return error(`thread is claimed by ${result.claimed_by}`);
+                    return error(
+                        `can't complete: thread is claimed by ${result.claimed_by}, and only the holder can complete it`,
+                    );
                 case "already_completed":
-                    return error("thread is already completed");
+                    return error("can't complete: thread is already completed");
                 case "not_held":
-                    return error("thread is not claimed; claim it first");
+                    return error("can't complete: thread is not claimed; claim it first");
             }
         },
     );

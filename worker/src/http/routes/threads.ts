@@ -61,9 +61,9 @@ export async function claimThread(ctx: RouteContext): Promise<Response> {
         case "not_found":
             return notFound("thread not found");
         case "held":
-            return conflict(`thread is claimed by ${result.claimed_by}`);
+            return conflict(`can't claim: thread is claimed by ${result.claimed_by}`);
         case "already_completed":
-            return conflict("thread is already completed");
+            return conflict("can't claim: thread is already completed");
     }
 }
 
@@ -84,11 +84,13 @@ export async function releaseThread(ctx: RouteContext): Promise<Response> {
         case "not_found":
             return notFound("thread not found");
         case "held":
-            return conflict(`thread is claimed by ${result.claimed_by}`);
+            return conflict(
+                `can't release: thread is claimed by ${result.claimed_by}, and only the holder can release it`,
+            );
         case "already_completed":
-            return conflict("thread is already completed");
+            return conflict("can't release: thread is already completed");
         case "not_held":
-            return conflict("thread is not claimed");
+            return conflict("can't release: thread is not claimed");
     }
 }
 
@@ -109,10 +111,12 @@ export async function completeThread(ctx: RouteContext): Promise<Response> {
         case "not_found":
             return notFound("thread not found");
         case "held":
-            return conflict(`thread is claimed by ${result.claimed_by}`);
+            return conflict(
+                `can't complete: thread is claimed by ${result.claimed_by}, and only the holder can complete it`,
+            );
         case "already_completed":
-            return conflict("thread is already completed");
+            return conflict("can't complete: thread is already completed");
         case "not_held":
-            return conflict("thread is not claimed; claim it first");
+            return conflict("can't complete: thread is not claimed; claim it first");
     }
 }
