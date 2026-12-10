@@ -28,7 +28,7 @@ export async function createPost(ctx: RouteContext): Promise<Response> {
         return badRequest(parsed);
     }
 
-    const result = await ctx.stub.addPost(parsed);
+    const result = await ctx.stub.createPost(parsed);
     if (!result.threadExists) {
         return notFound("thread not found");
     }

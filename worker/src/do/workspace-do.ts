@@ -9,8 +9,18 @@ export class WorkspaceDO extends DurableObject<Env> {
             CREATE TABLE IF NOT EXISTS channels(
                 id          INTEGER PRIMARY KEY AUTOINCREMENT,    
                 name        TEXT NOT NULL UNIQUE,
-                archived_at INTEGER -- null=active, a timestamp=when it was archived
+                archived_at INTEGER
             )    
+        `);
+
+        this.ctx.storage.sql.exec(`
+            CREATE TABLE IF NOT EXISTS threads(
+                id INTEGER  PRIMARY KEY AUTOINCREMENT,
+                channel_id  INTEGER NOT NULL REFERENCES channels(id),
+                title       TEXT    NOT NULL,
+                created_at  INTEGER NOT NULL,
+                updated_at  INTEGER NOT NULL
+            )
         `);
 
         this.ctx.storage.sql.exec(`
@@ -23,55 +33,6 @@ export class WorkspaceDO extends DurableObject<Env> {
             )
         `);
 
-        this.ctx.storage.sql.exec(`
-            CREATE TABLE IF NOT EXISTS threads(
-                id INTEGER  PRIMARY KEY AUTOINCREMENT,
-                channel_id  INTEGER NOT NULL REFERENCES channels(id),
-                title       TEXT    NOT NULL,
-                created_at  INTEGER NOT NULL,
-                updated_at  INTEGER NOT NULL
-            )
-        `);
-    }
-
-
-    // threadExists=false means there's no thread with that id and nothing was inserted.
-    addPost(input: NewPost): { threadExists: false } | { threadExists: true; id: number } {
-        const thread = this.ctx.storage.sql.exec(
-            `SELECT 1 FROM threads WHERE id = ?`,
-            input.thread_id
-        ).toArray()[0];
-        if (!thread) {
-            return { threadExists: false };
-        }
-
-        const row = this.ctx.storage.sql.exec<{ id: number }>(
-            `INSERT INTO posts(thread_id, author, body, created_at)
-             VALUES(?, ?, ?, ?)
-             RETURNING id`,
-            input.thread_id,
-            input.author,
-            input.body,
-            Date.now(),
-        ).one();
-
-        return { threadExists: true, id: row.id };
-    }
-
-    // Oldest first, so a thread reads like a conversation. Returns null if no thread has that id.
-    listPosts(threadId: number): Post[] | null {
-        const thread = this.ctx.storage.sql.exec(
-            `SELECT 1 FROM threads WHERE id = ?`,
-            threadId
-        ).toArray()[0];
-        if (!thread) {
-            return null;
-        }
-
-        return this.ctx.storage.sql.exec<Post>(
-            `SELECT * FROM posts WHERE thread_id = ? ORDER BY id ASC LIMIT 100`,
-            threadId
-        ).toArray();
     }
 
     // exists=true means the name was already taken and nothing was inserted.
@@ -136,6 +97,45 @@ export class WorkspaceDO extends DurableObject<Env> {
              ORDER BY id desc LIMIT 50`,
             channelId,
             channelId
+        ).toArray();
+    }
+
+    // threadExists=false means there's no thread with that id and nothing was inserted.
+    createPost(input: NewPost): { threadExists: false } | { threadExists: true; id: number } {
+        const thread = this.ctx.storage.sql.exec(
+            `SELECT 1 FROM threads WHERE id = ?`,
+            input.thread_id
+        ).toArray()[0];
+        if (!thread) {
+            return { threadExists: false };
+        }
+
+        const row = this.ctx.storage.sql.exec<{ id: number }>(
+            `INSERT INTO posts(thread_id, author, body, created_at)
+             VALUES(?, ?, ?, ?)
+             RETURNING id`,
+            input.thread_id,
+            input.author,
+            input.body,
+            Date.now(),
+        ).one();
+
+        return { threadExists: true, id: row.id };
+    }
+
+    // Oldest first, so a thread reads like a conversation. Returns null if no thread has that id.
+    listPosts(threadId: number): Post[] | null {
+        const thread = this.ctx.storage.sql.exec(
+            `SELECT 1 FROM threads WHERE id = ?`,
+            threadId
+        ).toArray()[0];
+        if (!thread) {
+            return null;
+        }
+
+        return this.ctx.storage.sql.exec<Post>(
+            `SELECT * FROM posts WHERE thread_id = ? ORDER BY id ASC LIMIT 100`,
+            threadId
         ).toArray();
     }
 }

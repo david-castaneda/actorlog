@@ -90,7 +90,7 @@ export function createMcpServer(stub: DurableObjectStub<WorkspaceDO>): McpServer
         const input = parseNewPost(args);
         if (typeof input === "string") return error(input);
 
-        const result = await stub.addPost(input);
+        const result = await stub.createPost(input);
         if (!result.threadExists) return error("thread not found");
         return text({ id: result.id });
     });
