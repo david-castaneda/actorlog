@@ -16,7 +16,7 @@ wasm._initialize();
 export { WorkspaceDO } from "./do/workspace-do";
 
 export default {
-    async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
         try {
             return await handleRequest(request, env);
         } catch (e) {
