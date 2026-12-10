@@ -1,4 +1,4 @@
-import { NewChannel, NewPost } from "./types";
+import { NewChannel, NewPost, NewThread } from "./types";
 
 const CHANNEL_NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const CHANNEL_NAME_ERROR =
@@ -7,6 +7,7 @@ const CHANNEL_NAME_ERROR =
 // Keeps a single post well under the ~2 MB per-value limit of Durable Object storage.
 const MAX_POST_BODY_LENGTH = 10_000;
 const MAX_AUTHOR_LENGTH = 100;
+const MAX_THREAD_TITLE_LENGTH = 200;
 
 // Normalizes "#Dev " → "dev" so variants map to the same channel.
 // Returns null if the value isn't a string or isn't a valid channel name.
@@ -45,6 +46,13 @@ export function normalizeWorkspaceName(value: string | null): string | null {
     return name;
 }
 
+// True if value is a valid row id: a positive safe integer, like SQLite's AUTOINCREMENT produces.
+// isSafeInteger rejects 1.5, 1e300 and anything SQLite couldn't store exactly as an INTEGER.
+// The `value is number` return type tells TypeScript value is a number wherever this returns true.
+export function isSafeId(value: unknown): value is number {
+    return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
 function isObject(data: unknown) {
     if (typeof data !== "object" || data === null || Array.isArray(data)) {
         return false;
@@ -63,8 +71,7 @@ export function parseNewPost(data: unknown): NewPost | string {
     if (channel === null) {
         return CHANNEL_NAME_ERROR;
     }
-    // isSafeInteger rejects 1.5, 1e300 and anything SQLite couldn't store exactly as an INTEGER.
-    if (typeof d.thread_id !== "number" || !Number.isSafeInteger(d.thread_id) || d.thread_id <= 0) {
+    if (!isSafeId(d.thread_id)) {
         return "thread_id must be a positive integer";
     }
 
@@ -105,4 +112,28 @@ export function parseNewChannel(data: unknown): NewChannel | string {
     }
 
     return { name };
+}
+
+export function parseNewThread(data: unknown): NewThread | string {
+    if (!isObject(data)) {
+        return "body must be a JSON object";
+    }
+    const d = data as Record<string, unknown>;
+
+    if (!isSafeId(d.channel_id)) {
+        return "channel_id must be a positive integer";
+    }
+
+    const title = typeof d.title === "string" ? d.title.trim() : "";
+    if (title === "") {
+        return "title must be a non-empty string";
+    }
+    if (title.length > MAX_THREAD_TITLE_LENGTH) {
+        return `title must be at most ${MAX_THREAD_TITLE_LENGTH} characters`;
+    }
+
+    return {
+        channel_id: d.channel_id,
+        title,
+    };
 }

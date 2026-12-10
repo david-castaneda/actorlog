@@ -3,23 +3,49 @@ import { normalizeWorkspaceName, WORKSPACE_NAME_ERROR } from "../domain/validate
 import { badRequest, methodNotAllowed, notFound } from "./response";
 import { createChannel, getChannels } from "./routes/channels";
 import { createPost, getPosts } from "./routes/posts";
+import { createThread, getThread, listThreads } from "./routes/threads";
 
-export type RouteContext = { request: Request; url: URL; stub: DurableObjectStub<WorkspaceDO> }
+export type RouteContext = {
+    request: Request;
+    url: URL;
+    stub: DurableObjectStub<WorkspaceDO>;
+    // Named pieces captured from the path, e.g. { id: "5" } for /threads/:id. Always strings.
+    params: Record<string, string | undefined>;
+}
 type Handler = (ctx: RouteContext) => Promise<Response>
+type Route = { pattern: URLPattern; methods: Partial<Record<string, Handler>> }
 
-const routes: Record<string, Partial<Record<string, Handler>>> = {
-    "/channels": { GET: getChannels, POST: createChannel },
-    "/posts": { GET: getPosts, POST: createPost },
+function route(pathname: string, methods: Route["methods"]): Route {
+    return { pattern: new URLPattern({ pathname }), methods };
+}
+
+// Checked in order; the first pattern that matches the path wins.
+const routes: Route[] = [
+    route("/channels", { GET: getChannels, POST: createChannel }),
+    route("/posts", { GET: getPosts, POST: createPost }),
+    route("/threads", { GET: listThreads, POST: createThread }),
+    route("/threads/:id", { GET: getThread }),
+]
+
+// Returns the first route whose pattern matches the URL's path, with its captured params.
+function matchRoute(url: URL): { route: Route; params: RouteContext["params"] } | null {
+    for (const route of routes) {
+        const match = route.pattern.exec(url);
+        if (match) {
+            return { route, params: match.pathname.groups };
+        }
+    }
+    return null;
 }
 
 export async function handleRequest(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
-    const methods = routes[url.pathname];
-    if (!methods) {
+    const matched = matchRoute(url);
+    if (!matched) {
         return notFound("Route not found")
     }
 
-    const handler = methods[request.method];
+    const handler = matched.route.methods[request.method];
     if (!handler) {
         return methodNotAllowed()
     }
@@ -33,6 +59,6 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
 
     const stub = env.WORKSPACE_DO.getByName(workspace);
 
-    const response = await handler({ request, url, stub });
+    const response = await handler({ request, url, stub, params: matched.params });
     return response;
 }
