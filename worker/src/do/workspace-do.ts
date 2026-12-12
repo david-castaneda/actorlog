@@ -135,12 +135,11 @@ export class WorkspaceDO extends DurableObject<Env> {
             .toArray()[0];
 
         if (row) {
-            // A renewal (same holder) extends the lease quietly; only a change of holder is posted.
+            // A renewal (same holder) extends the lease quietly; only a change of holder is recorded.
             const renewal = before.status === "claimed" && before.claimed_by === author;
             if (!renewal) {
-                this.#addSystemPost(threadId, `claimed by ${author}`, now);
+                await this.#recordClaim(threadId, author, now);
             }
-            await this.#scheduleAlarm();
             return {
                 status: "claimed",
                 lease_expires_at: leaseExpiresAt,
@@ -153,6 +152,58 @@ export class WorkspaceDO extends DurableObject<Env> {
         }
         // A ready thread always matches the UPDATE, so this is a live claim by someone else.
         return { status: "held", claimed_by: before.claimed_by ?? "" };
+    }
+
+    async claimNext(
+        channelId: number,
+        author: string,
+    ): Promise<
+        | {
+              status: "claimed";
+              thread_id: number;
+              title: string;
+              lease_expires_at: number;
+              lease_expires_in_seconds: number;
+          }
+        | { status: "nothing_ready" }
+        | { status: "channel_not_found" }
+    > {
+        if (!this.#channelExists(channelId)) {
+            return { status: "channel_not_found" };
+        }
+
+        const now = Date.now();
+
+        // Picks and claims the oldest thread in the channel that's ready or whose lease has run out.
+        const next = this.ctx.storage.sql
+            .exec<{ id: number; title: string; lease_expires_at: number }>(
+                `
+            UPDATE threads
+            SET status = 'claimed', claimed_by = ?, lease_expires_at = ?, updated_at = ?
+            WHERE id = (SELECT id FROM threads
+                        WHERE channel_id = ?
+                            AND (status = 'ready' OR (status = 'claimed' AND lease_expires_at <= ?))
+                        ORDER BY id ASC LIMIT 1)
+            RETURNING id, title, lease_expires_at`,
+                author,
+                now + this.#leaseMs,
+                now,
+                channelId,
+                now,
+            )
+            .toArray()[0];
+        if (!next) {
+            return { status: "nothing_ready" };
+        }
+
+        await this.#recordClaim(next.id, author, now);
+        return {
+            status: "claimed",
+            thread_id: next.id,
+            title: next.title,
+            lease_expires_at: next.lease_expires_at,
+            lease_expires_in_seconds: this.#leaseMs / 1000,
+        };
     }
 
     // Only the agent holding the claim can release it.
@@ -352,5 +403,11 @@ export class WorkspaceDO extends DurableObject<Env> {
 
     #addSystemPost(threadId: number, body: string, now: number): void {
         this.#insertPost(threadId, "system", body, now);
+    }
+
+    // A new claim gets a system post, and the alarm is pointed at its lease.
+    async #recordClaim(threadId: number, author: string, now: number): Promise<void> {
+        this.#addSystemPost(threadId, `claimed by ${author}`, now);
+        await this.#scheduleAlarm();
     }
 }

@@ -2,7 +2,7 @@ import { WorkspaceDO } from "../do/workspace-do";
 import { normalizeWorkspaceName, WORKSPACE_NAME_ERROR } from "../domain/validate";
 import { hasValidToken } from "./auth";
 import { badRequest, methodNotAllowed, notFound, unauthorized } from "./response";
-import { createChannel, listChannels } from "./routes/channels";
+import { claimNext, createChannel, listChannels } from "./routes/channels";
 import { mcp } from "./routes/mcp";
 import { createPost, listPosts } from "./routes/posts";
 import { claimThread, completeThread, createThread, getThread, listThreads, releaseThread } from "./routes/threads";
@@ -24,6 +24,7 @@ function route(pathname: string, methods: Route["methods"]): Route {
 // Checked in order; the first pattern that matches the path wins.
 const routes: Route[] = [
     route("/api/channels", { GET: listChannels, POST: createChannel }),
+    route("/api/channels/:id/claim-next", { POST: claimNext }),
     route("/api/posts", { POST: createPost }),
     route("/api/threads", { GET: listThreads, POST: createThread }),
     route("/api/threads/:id", { GET: getThread }),
